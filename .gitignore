@@ -1,0 +1,27 @@
+# .NET build output
+bin/
+obj/
+TestResults/
+*.user
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+*.pfx
+*.pem
+*.key
+
+# Editors and macOS
+.idea/
+.vs/
+.DS_Store
+
+# Logs
+*.log

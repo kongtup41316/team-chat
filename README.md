@@ -23,6 +23,7 @@ A Slack-style chat app for teams inside one company: channels, direct messages, 
 | Login | ASP.NET Core Identity with cookies | Password hashing and account lockout are already built, so we don't write our own security code. |
 | Frontend | React + TypeScript + Vite | React suits a screen with many changing parts. TypeScript catches mistakes before the app runs. |
 | Server data in React | TanStack Query | Loads and caches data such as message history. |
+| Styling | Tailwind CSS + shadcn/ui | Theme colours live in one file. shadcn/ui gives us accessible pop-ups and menus that we restyle. |
 | File storage (version 3) | S3-compatible storage | Keeps large files out of the database. |
 | Running it | Docker Compose | Starts the app and database together, and is enough for one server. |
 
@@ -32,6 +33,7 @@ A Slack-style chat app for teams inside one company: channels, direct messages, 
 - **Node.js:** a good option with one language everywhere, but learning C# is a goal of this project.
 - **SQL Server:** would work almost as well, but the free edition has limits and the paid ones are expensive.
 - **MongoDB:** users, channels, and messages are closely linked, and MongoDB does not enforce those links.
+- **MUI:** best for forms and tables, but most of this app is a custom chat layout, and its Material look takes work to remove.
 - **Next.js:** its main benefits are server rendering and a built-in backend. This app sits behind a login and already has a C# backend, so Next.js would add another server for little gain.
 
 ## Architecture
@@ -67,16 +69,28 @@ The trade-off is that some code may be repeated, and we need discipline to stay 
 
 ### Planned folders
 
+This is the shape at the end of version 1. Create each folder only when a feature needs it.
+
 ```
 team-chat/
+  compose.yaml
   backend/
+    Chat.slnx
     src/Chat.Api/
+      Program.cs
       Modules/
         Auth/
+          Register.cs
+          Login.cs
+          Logout.cs
+          User.cs
         Channels/
           CreateChannel.cs
+          ListChannels.cs
           JoinChannel.cs
+          LeaveChannel.cs
           Channel.cs
+          ChannelMember.cs
         Messages/
           SendMessage.cs
           GetHistory.cs
@@ -85,9 +99,19 @@ team-chat/
         ChatHub.cs
       Database/
         AppDbContext.cs
+        Migrations/
     tests/Chat.Tests/
   frontend/
+    src/
+      main.tsx
+      features/
+        auth/
+        channels/
+        messages/
+      shared/
 ```
+
+Frontend features use the same names as backend modules, so `features/messages` matches `Modules/Messages`.
 
 ### Rules to follow
 
@@ -110,6 +134,35 @@ team-chat/
 
 Direct messages are a type of channel, so one messaging system covers both. Temporary states such as "typing..." are not stored in the database.
 
+## Design
+
+A familiar Slack-style layout: channels on the left, messages on the right, and the message box at the bottom. It can change later.
+
+**Screens in version 1:** log in / register, chat, and a pop-up to browse or create channels.
+
+### Theme
+
+Teal accent, a deep teal sidebar, and greys with a slight green tint. Light and dark mode follow the computer's setting. These are starting values, to be checked in a mockup before building the first screen.
+
+| Used for | Light | Dark |
+|---|---|---|
+| Main background | `#FFFFFF` | `#141A19` |
+| Sidebar (light text in both modes) | `#123C3A` | `#0D2625` |
+| Main text | `#16201F` | `#EEF3F2` |
+| Secondary text | `#4B5B59` | `#9DADAA` |
+| Borders | `#DDE5E3` | `#2A3432` |
+| Accent | `#0F766E` | `#2DD4BF` |
+| Errors | `#B91C1C` | `#F87171` |
+
+### Design rules
+
+1. **Name colours by their job**, such as `accent` or `sidebar`, and define them in one file. Screens never use fixed colour values.
+2. **Avoid the generic template look.** No default shadcn/ui styling, gradients, cards everywhere, or decorative icons.
+3. **Build the sidebar, message list, and message box ourselves.** Use shadcn/ui only for parts such as pop-ups, menus, and tooltips.
+4. **Keep it compact and plain.** Flat areas, thin lines, left-aligned messages instead of bubbles, and short wording.
+5. **Use IBM Plex Sans and IBM Plex Sans Thai.**
+6. **Make chat feel reliable.** Show sending and failed states, and never pull the reader down while they read older messages.
+
 ## Editors
 
 | Part | Editor | Why |
@@ -127,10 +180,11 @@ Finish and deploy each version before starting the next.
 
 ### Version 1: basic chat
 
-- [ ] Register, log in, and log out
+- [ ] Register with an invite code, log in, and log out
 - [ ] Create, join, and leave public channels
 - [ ] Send messages and see them appear live
 - [ ] Load older messages when scrolling up
+- [ ] Reload recent messages after losing connection
 
 **Why first:** it is the smallest useful chat, and it covers APIs, the database, login, and live updates.
 
@@ -141,7 +195,7 @@ Finish and deploy each version before starting the next.
 - [ ] Edit and delete your own messages
 - [ ] Unread counts
 - [ ] Channel roles: owner and member
-- [ ] Recover missed messages, edits, and deletes after losing connection
+- [ ] Full recovery of missed messages, edits, and deletes after losing connection
 
 **Why second:** teams need privacy and reliability before extras. These are also the hardest and most valuable parts to learn.
 
@@ -166,14 +220,17 @@ Finish and deploy each version before starting the next.
 
 ## Build order for version 1
 
-1. Learn C# basics with small console programs.
-2. Build an API that creates and lists channels, in memory.
-3. Save channels to PostgreSQL with EF Core.
-4. Add login and channel membership.
-5. Send and load messages over HTTP.
-6. Add live updates with SignalR.
-7. Build a plain React interface.
-8. Deploy it and ask a few people to try it.
+For a beginner-friendly explanation with diagrams and checklists, see the [version 1 plan](docs/version-1-plan.md).
+
+Build a small piece of the backend, then its matching screen. The backend goes first because it decides the shape of the data and can be tested without a screen.
+
+| Step | Backend | Frontend |
+|---|---|---|
+| 1 | Short C# warm-up, then create and list channels: first in memory, then in PostgreSQL | None yet; test from Rider |
+| 2 | Register with an invite code, log in, log out | Mockup, then login page and channel list |
+| 3 | Join and leave channels, send and load messages | Chat screen; refresh to see new messages |
+| 4 | Live updates with SignalR | Messages appear live; reload after reconnecting |
+| 5 | Deploy (hosting not chosen yet) | Tidy up the design, then ask a few people to try it |
 
 ## Before real company use
 

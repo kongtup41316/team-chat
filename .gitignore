@@ -25,3 +25,6 @@ appsettings.Local.json
 
 # Logs
 *.log
+
+# Private notes for Claude Code
+CLAUDE.local.md
